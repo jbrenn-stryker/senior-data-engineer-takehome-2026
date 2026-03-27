@@ -201,17 +201,43 @@ Use the sections below to document your work.
 Approximate total time spent on the exercise.
 Include any learning or research time if applicable.
 
+- Environment Setup: 20 min aprox.
+- Retake Airflow course from Datamcamp (Introduction to Apache Airflow in Python): 4 hours aprox.
+- Do fetcher.py: 3 hours aprox.
+- Do transformer.py: 1 hours aprox.
+
 ---
 
 ### Assumptions
 
 List any assumptions you made and how they influenced your design choices.
 
+
+1- There is a pre-existing table that will be used as a reference by this process, 
+containing the locations, states, countries, latitude and longitude for which weather data will be retrieved.
+
+2- It is assumed that the necessary columns are sys.country, state, city, id, name, coord.lon, 
+coord.lat, weather.main, weather.description, main.temp, main.feels_like, main.temp_min, 
+main.temp_max, main.pressure, main.humidity, main.sea_level, main.grnd_level, visibility, 
+wind.speed, dt, and timezone.
+
+3- Unique row by load_dt and  location_id.
+
+
 ---
 
 ### Tradeoffs & Design Decisions
 
 Describe key decisions you made and alternatives you considered.
+
+I had trouble running `echo -e "AIRFLOW_UID=$(id -u)" > .venv` on Windows, but try using the Airflow reference and changing it to `echo AIRFLOW_UID=50000 > .env`.
+Reference: https://airflow.apache.org/docs/apache-airflow/stable/howto/docker-compose/index.html 
+
+I added a postgres ports in docker-compose.yaml to query the localhost database from DBeaver.
+
+I discussed whether to use json_normalize to extract all the data, but this could cause issues in the future if new columns are added or the data structure from the API changes. 
+Therefore, I consider it more appropriate to explicitly define the required columns for this project and avoid the risk of unexpected changes.
+
 
 ---
 
@@ -226,12 +252,20 @@ Examples:
 - Observability / monitoring
 - Performance optimizations
 
+New steps and proposed implementations:
+- Implement dynamic querying to make a scalable request.
+- Implement error capture to prevent data loss in the request.
+- Define the period and frequency of the loads and modify the code accordingly.
+- Add more audit fields like update_ts, and logic for updating in case of same-day executions.
+- Incremental loads for the modeled table.
 ---
 
 ### Instructions to the Evaluator
 
 Provide any notes or guidance that would help someone reviewing or running your solution.
-
+ 1- You need to create the public.locations table, script located in the sql.sql file.
+ 
+ 2- 
 ---
 
 Thank you for taking the time to complete this exercise.
