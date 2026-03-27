@@ -263,9 +263,8 @@ New steps and proposed implementations:
 ### Instructions to the Evaluator
 
 Provide any notes or guidance that would help someone reviewing or running your solution.
- 1- You need to create the public.locations table, script located in the sql.sql file.
  
- 2- 
+ 1- You need to create the public.locations table, script located in the sql.sql file.
 ---
 
 Thank you for taking the time to complete this exercise.
