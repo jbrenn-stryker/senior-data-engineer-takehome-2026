@@ -214,16 +214,15 @@ I used some external documentation for this exercise:
 List any assumptions you made and how they influenced your design choices.
 Assumptions: 
 -> The primary key of main historical table was designed to be incremental.
--> Another asumption I made was that new functionalities could be added, hence, I choose to create new folders to make it modular. For instance, I create the RestApi class 
-with the idea that more request could be made to the API.
--> I intentionally omitted some columns from the API that did not seemed to be important for analysis since they are mainly internal.
-
+-> For the weather table created, I treated it like a catalog , hence, there cannot be duplicates.
+-> Another asumption I made was that new functionalities could be added, hence, I chose to create new folders to make the project modular. For instance, I create the RestApi class as a service with the idea that some other requests could be created to handle the API data.
+-> I intentionally omitted some columns from the API that did not seem important for analysis since they are mainly API internal metadata.
 
 ### Tradeoffs & Design Decisions
 
 Describe key decisions you made and alternatives you considered.
-
----
+- One of the alternatives I was considering when designing the data model, was to create more relational tables that could be useful when doing analysis.
+- Another alternative was to create an additional DAG that would handle materialized views creation to allow users to query the data they need for aggregations or some other different use cases.
 
 ### Next Steps / Improvements
 
@@ -240,16 +239,15 @@ The best approach I could think of , is to handle the schema dinamic evolution w
 To test , it is important to think as the data analyst and run some aggregations/time-series queries to simulate the real world scenario.
 
 - Observability / monitoring
-For monitoring , a way to handle it would be with automated balance and control checks to check the data count, and also add some validations that could check if the data was ingested correctly or it the data is corrupted somehow.
+For monitoring , a way to handle it would be with automated balance and control checks to check the data counts and the creation of an email notification system through airflow operators to send automated emails to users, and also add some validations that could check if the data was ingested correctly or if the data is corrupted somehow.
 
 - Performance optimizations
 If the datasource gets bigger, then I would consider multithreading when pulling data from the API since it is faster and could speed-up the data load process. 
 
----
 
 ### Instructions to the Evaluator
 
-Provide any notes or guidance that would help someone reviewing or running your solution.
+None.
 
 ---
 
