@@ -27,18 +27,24 @@ with DAG(
 
     # @TODO: Fill in the below
     t1 = PostgresOperator(
-        task_id="create_modeled_dataset_table",
-        sql="""
-            CREATE TABLE IF NOT EXISTS current_weather (
-           );
-          """,
+        task_id="create_weather_table",
+        sql="sql/create_tables/weather.sql"
     )
-
-    # @TODO: Fill in the below
+    
     t2 = PostgresOperator(
-        task_id="transform_raw_into_modelled",
-        sql="""
-            SELECT * FROM raw_current_weather ...
-          """,
+        task_id="create_historical_table",
+        sql="sql/create_tables/hist_weather.sql"
     )
-    t1 >> t2
+    
+    # @TODO: Fill in the below
+    t3 = PostgresOperator(
+        task_id="insert_weather_data",
+        sql="sql/insert_statements/weather.sql"
+    )
+    
+    # @TODO: Fill in the below
+    t4 = PostgresOperator(
+        task_id="insert_historical_weather_data",
+        sql="sql/insert_statements/hist_weather.sql"
+    )
+    t1 >> t2 >> t3 >> t4

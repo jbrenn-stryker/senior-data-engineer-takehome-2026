@@ -198,16 +198,26 @@ Use the sections below to document your work.
 
 ### Time Spent
 
-Approximate total time spent on the exercise.
-Include any learning or research time if applicable.
+Approximately 6 to 7h. The setup time took me a few tries since I was getting some errors with the airflow setup in Docker.
 
----
+### Material used.
+I used some external documentation for this exercise:
+- https://airflow.apache.org/docs/apache-airflow/1.10.9/howto/operator/python.html (Python Operator)
+- https://airflow.apache.org/docs/apache-airflow-providers-postgres/5.2.2/operators/postgres_operator_howto_guide.html (Postgres Operator)
+- https://airflow.apache.org/docs/apache-airflow/1.10.8/_api/airflow/operators/postgres_operator/index.html
+- https://docs.docker.com/desktop/setup/install/windows-install/
+- https://developers.google.com/public-data/docs/canonical/states_csv?hl=es-419 (Free public data to get some coords from US.)
+
 
 ### Assumptions
 
 List any assumptions you made and how they influenced your design choices.
+Assumptions: 
+-> The primary key of main historical table was designed to be incremental.
+-> Another asumption I made was that new functionalities could be added, hence, I choose to create new folders to make it modular. For instance, I create the RestApi class 
+with the idea that more request could be made to the API.
+-> I intentionally omitted some columns from the API that did not seemed to be important for analysis since they are mainly internal.
 
----
 
 ### Tradeoffs & Design Decisions
 
@@ -221,10 +231,19 @@ What would you implement next with more time?
 Examples:
 
 - Incremental loads
+For incremental loads, I would definetely add another column called 'updated_ts' within the db with the datetime when the api call was made.
+
 - Schema evolution handling
+The best approach I could think of , is to handle the schema dinamic evolution with YAML files, where you can easily specify new columns or even delete/update existing columns, so when the api call is made, you can compare it with the yaml file and only pick the columns that are in the YAML.
+
 - Testing strategy
+To test , it is important to think as the data analyst and run some aggregations/time-series queries to simulate the real world scenario.
+
 - Observability / monitoring
+For monitoring , a way to handle it would be with automated balance and control checks to check the data count, and also add some validations that could check if the data was ingested correctly or it the data is corrupted somehow.
+
 - Performance optimizations
+If the datasource gets bigger, then I would consider multithreading when pulling data from the API since it is faster and could speed-up the data load process. 
 
 ---
 

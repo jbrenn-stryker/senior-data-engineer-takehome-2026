@@ -1,12 +1,16 @@
+#import built-in python libraries
 from datetime import datetime, timedelta
-import time
+from services.rest_api import RestAPI
+import pandas as pd
 
 # The DAG object; we'll need this to instantiate a DAG
 from airflow import DAG
 
 # Operators; we need this to operate!
 from airflow.operators.python import PythonOperator
-from airflow.providers.postgres.operators.postgres import PostgresOperator
+from airflow.providers.postgres.operators.postgres import PostgresOperator, PostgresHook
+
+_SQL_CREATE_STM = "sql/create_tables/"
 
 # These args will get passed on to each operator
 # You can override them on a per-task basis during operator initialization
@@ -28,34 +32,32 @@ with DAG(
         catchup=False,
         tags=['take-home'],
 ) as dag:
+    
+    weather_instance = RestAPI()
+    
+    def _read_all_cities_from_csv():
+        df = pd.read_csv("plugins/data/dummy_data.csv", skipinitialspace=True)
+        
+        df.columns.str.strip()
+        
+        coords = list(zip(df['latitude'], df['longitude']))
+        
+        for lat, lon in coords:
+            weather_instance._get_weather_data_from_api(
+                lat=lat,
+                lon=lon
+            )
+    
 
-    # @TODO: Add your function here. Example here: https://airflow.apache.org/docs/apache-airflow/stable/_modules/airflow/example_dags/example_python_operator.html
-    # Hint: How to fetch the weather data from OpenWeatherMap?
-    def my_sleeping_function(random_base):
-        """This is a function that will run within the DAG execution"""
-        time.sleep(random_base)
-
-    t1 = PythonOperator(
+    t2 = PythonOperator(
         task_id='ingest_api_data',
-        python_callable=my_sleeping_function,
-        op_kwargs={'random_base': 101.0 / 10},
+        python_callable=_read_all_cities_from_csv
     )
-
-    # @TODO: Fill in the below
-    t2 = PostgresOperator(
+    
+    t1= PostgresOperator(
         task_id="create_raw_dataset",
-        sql="""
-            CREATE TABLE IF NOT EXISTS raw_current_weather (
-           );
-          """,
+        postgres_conn_id="postgres_default",
+        sql= _SQL_CREATE_STM + "raw_weather.sql"
     )
 
-    # @TODO: Fill in the below
-    t3 = PostgresOperator(
-        task_id="store_dataset",
-        sql="""
-            INSERT INTO ...
-          """,
-    )
-
-    t1 >> t2 >> t3
+    t1 >> t2
