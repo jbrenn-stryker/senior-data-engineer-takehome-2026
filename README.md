@@ -198,22 +198,31 @@ Use the sections below to document your work.
 
 ### Time Spent
 
-Approximate total time spent on the exercise.
-Include any learning or research time if applicable.
+Approximately 6 to 7h. The setup time took me a few tries since I was getting some errors with the airflow setup in Docker.
 
----
+### Material used.
+I used some external documentation for this exercise:
+- https://airflow.apache.org/docs/apache-airflow/1.10.9/howto/operator/python.html (Python Operator)
+- https://airflow.apache.org/docs/apache-airflow-providers-postgres/5.2.2/operators/postgres_operator_howto_guide.html (Postgres Operator)
+- https://airflow.apache.org/docs/apache-airflow/1.10.8/_api/airflow/operators/postgres_operator/index.html
+- https://docs.docker.com/desktop/setup/install/windows-install/
+- https://developers.google.com/public-data/docs/canonical/states_csv?hl=es-419 (Free public data to get some coords from US.)
+
 
 ### Assumptions
 
 List any assumptions you made and how they influenced your design choices.
-
----
+Assumptions: 
+-> The primary key of main historical table was designed to be incremental.
+-> For the weather table created, I treated it like a catalog , hence, there cannot be duplicates.
+-> Another asumption I made was that new functionalities could be added, hence, I chose to create new folders to make the project modular. For instance, I create the RestApi class as a service with the idea that some other requests could be created to handle the API data.
+-> I intentionally omitted some columns from the API that did not seem important for analysis since they are mainly API internal metadata.
 
 ### Tradeoffs & Design Decisions
 
 Describe key decisions you made and alternatives you considered.
-
----
+- One of the alternatives I was considering when designing the data model, was to create more relational tables that could be useful when doing analysis.
+- Another alternative was to create an additional DAG that would handle materialized views creation to allow users to query the data they need for aggregations or some other different use cases.
 
 ### Next Steps / Improvements
 
@@ -221,16 +230,24 @@ What would you implement next with more time?
 Examples:
 
 - Incremental loads
-- Schema evolution handling
-- Testing strategy
-- Observability / monitoring
-- Performance optimizations
+For incremental loads, I would definetely add another column called 'updated_ts' within the db with the datetime when the api call was made.
 
----
+- Schema evolution handling
+The best approach I could think of , is to handle the schema dinamic evolution with YAML files, where you can easily specify new columns or even delete/update existing columns, so when the api call is made, you can compare it with the yaml file and only pick the columns that are in the YAML.
+
+- Testing strategy
+To test , it is important to think as the data analyst and run some aggregations/time-series queries to simulate the real world scenario.
+
+- Observability / monitoring
+For monitoring , a way to handle it would be with automated balance and control checks to check the data counts and the creation of an email notification system through airflow operators to send automated emails to users, and also add some validations that could check if the data was ingested correctly or if the data is corrupted somehow.
+
+- Performance optimizations
+If the datasource gets bigger, then I would consider multithreading when pulling data from the API since it is faster and could speed-up the data load process. 
+
 
 ### Instructions to the Evaluator
 
-Provide any notes or guidance that would help someone reviewing or running your solution.
+None.
 
 ---
 
