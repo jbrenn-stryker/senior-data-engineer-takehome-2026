@@ -1,61 +1,84 @@
 from datetime import datetime, timedelta
-import time
+import sys
+import os
 
-# The DAG object; we'll need this to instantiate a DAG
+# Ensuring the 'include' directory is in the Python path for Airflow
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+
+from include.api_client import WeatherClient
+from include.db_ops import PostgresManager
+
 from airflow import DAG
-
-# Operators; we need this to operate!
 from airflow.operators.python import PythonOperator
 from airflow.providers.postgres.operators.postgres import PostgresOperator
 
-# These args will get passed on to each operator
-# You can override them on a per-task basis during operator initialization
 default_args = {
     'owner': 'airflow',
     'depends_on_past': False,
-    'email': ['airflow@example.com'],
-    'email_on_failure': False,
-    'email_on_retry': False,
     'retries': 1,
     'retry_delay': timedelta(minutes=5),
 }
+
+def fetch_weather_logic():
+    """
+    Task logic to fetch data from API and return it for XComs.
+    """
+    client = WeatherClient()
+    cities = ["Heredia,CR", "San Jose,CR", "Alajuela,CR", "Cartago,CR", "Liberia,CR"]
+
+    all_weather_data = []
+    for city in cities:
+        data = client.get_current_weather(city)
+        if data:
+            all_weather_data.append(data)
+    return all_weather_data
+
+def store_weather_logic(ti):
+    """
+    Task logic to retrieve data from XComs and persist it to the Bronze layer.
+    """
+    raw_json_list = ti.xcom_pull(task_ids='ingest_api_data')
+    
+    if not raw_json_list:
+        raise ValueError("No data received from the API fetch task.")
+        
+    db = PostgresManager()
+    db.save_to_bronze(raw_json_list)
+
 with DAG(
         'fetcher',
         default_args=default_args,
-        description='To fetch the weather data',
-        schedule_interval=timedelta(minutes=5),
-        start_date=datetime(2021, 1, 1),
+        description='Ingestion pipeline for OpenWeather raw data (Bronze Layer)',
+        schedule_interval='@hourly',
+        start_date=datetime(2026, 1, 1),
         catchup=False,
-        tags=['take-home'],
+        tags=['stryker', 'bronze'],
 ) as dag:
 
-    # @TODO: Add your function here. Example here: https://airflow.apache.org/docs/apache-airflow/stable/_modules/airflow/example_dags/example_python_operator.html
-    # Hint: How to fetch the weather data from OpenWeatherMap?
-    def my_sleeping_function(random_base):
-        """This is a function that will run within the DAG execution"""
-        time.sleep(random_base)
+    # Task 1: Ensure the Bronze table exists (DDL)
+    t1 = PostgresOperator(
+        task_id="create_bronze_table",
+        postgres_conn_id='postgres_default',
+        sql="""
+            CREATE TABLE IF NOT EXISTS weather_bronze (
+                id SERIAL PRIMARY KEY,
+                raw_content JSONB NOT NULL,
+                ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """,
+    )
 
-    t1 = PythonOperator(
+    # Task 2: Extract data from OpenWeatherMap
+    t2 = PythonOperator(
         task_id='ingest_api_data',
-        python_callable=my_sleeping_function,
-        op_kwargs={'random_base': 101.0 / 10},
+        python_callable=fetch_weather_logic,
     )
 
-    # @TODO: Fill in the below
-    t2 = PostgresOperator(
-        task_id="create_raw_dataset",
-        sql="""
-            CREATE TABLE IF NOT EXISTS raw_current_weather (
-           );
-          """,
-    )
-
-    # @TODO: Fill in the below
-    t3 = PostgresOperator(
+    # Task 3: Load data into the Bronze table
+    t3 = PythonOperator(
         task_id="store_dataset",
-        sql="""
-            INSERT INTO ...
-          """,
+        python_callable=store_weather_logic,
     )
 
+    # Workflow definition
     t1 >> t2 >> t3

@@ -194,45 +194,99 @@ Reference:
 
 ## Your Notes (README.md)
 
-Use the sections below to document your work.
+Jose Daniel Barboza Campos - Data Engineer Takehome
 
 ### Time Spent
 
-Approximate total time spent on the exercise.
-Include any learning or research time if applicable.
+Total Duration: Approximately 9 hours.
+
+Rationale: As this was my first experience with Apache Airflow, the timeline includes the learning curve for the orchestrator's architecture and significant troubleshooting regarding the local Docker environment.
+
+- Airflow Initialization & Permissions: Encountered Permission Denied errors during airflow-init. Resolved by identifying the mismatch between host and container users and explicitly setting the AIRFLOW_UID in the .env file.
+
+- Database Connectivity: Corrected network bridging issues within Docker Compose by ensuring the Airflow worker targeted the correct service name and internal port (5432).
+
+- Module Resolution (ModuleNotFoundError): The include directory was initially invisible to the Scheduler.
+
+  - Solution: Mapped the ./include volume in docker-compose.yaml, defined the PYTHONPATH environment variable for the container, and initialized the directory with __init__.py files to satisfy Python's module resolution logic.
 
 ---
 
 ### Assumptions
 
-List any assumptions you made and how they influenced your design choices.
+- User Types: Downstream users include both Data Scientists, who need access to raw data for exploration, and Business Analysts, who require pre-aggregated reports for decision-making.
+
+- API Stability: The external API is considered a third-party dependency that may experience downtime or changes in its data format without notice.
+
+- Update Frequency: An hourly data refresh is sufficient to capture regional weather trends while maintaining a cost-effective use of API and compute resources.
+
+- Regional Standards: Reporting follows Costa Rican regional standards, using Celsius for the stakeholders.
+
+- Data Value: The primary value of the dataset lies in its historical context; therefore, the system is expected to accumulate data over time rather than just providing the current status.
+
+- Event Time: The timestamp provided by the source is the authoritative time of observation and serves as the basis for all downstream calculations and deduplication.
 
 ---
 
 ### Tradeoffs & Design Decisions
 
-Describe key decisions you made and alternatives you considered.
+Medallion Architecture (Bronze, Silver, Gold):
+- Decision: I implemented a layered data structure.
+- Tradeoff: It increases the number of tables, but it ensures data lineage and allows us to re-process data from the raw layer if business logic changes.
+
+ELT Pattern (Extract, Load, Transform):
+- Decision: Raw data is loaded into the database before any transformation.
+- Tradeoff: This shifts the processing load to the database engine (PostgreSQL), which is more efficient for current data volumes and keeps the Airflow tasks lightweight and easier to maintain.
+
+JSONB Storage in Bronze:
+- Decision: API responses are stored as JSONB blobs.
+- Tradeoff: It requires more parsing logic in the Silver layer, but it prevents the ingestion pipeline from breaking if the API provider adds or changes fields.
+
+Batch Ingestion:
+- Decision: I used batch inserts (insert_rows) instead of individual row updates.
+- Tradeoff: It adds a small amount of complexity to the Python code but significantly reduces database overhead and network latency, making the system production-ready.
+
+SQL-Based Transformations:
+- Decision: Unit conversions and daily aggregates are handled via SQL.
+- Tradeoff: While Python/Pandas is more flexible for complex logic, SQL is more performant for relational data and much easier for cross-functional teams to audit.
 
 ---
 
 ### Next Steps / Improvements
 
-What would you implement next with more time?
-Examples:
+- Incremental Loading: Transition from "Full Refresh" to an incremental strategy using a watermark (based on observation time) to reduce compute costs as the dataset grows.
 
-- Incremental loads
-- Schema evolution handling
-- Testing strategy
-- Observability / monitoring
-- Performance optimizations
+- Automated Data Quality: Implement a framework like Great Expectations to validate data ranges (e.g., humidity between 0-100%) and schema integrity before data reaches the Gold layer.
+
+- Alerting & Monitoring: Integrate Slack or Email notifications for DAG failures and implement a dashboard to track "Data Freshness" and ingestion health.
+
+- Database Optimization: Add indexing on city_name and measured_at columns to ensure high query performance for time-series analysis.
+
+- Testing Strategy: Develop unit tests for the Python API client and end-to-end integration tests for the Airflow DAGs to ensure code reliability.
+
+- CI/CD Pipeline: Automate the deployment and testing process to ensure that any changes to the transformations or infrastructure are validated before reaching production.
 
 ---
 
 ### Instructions to the Evaluator
 
-Provide any notes or guidance that would help someone reviewing or running your solution.
+1. Environment Setup: Execute docker-compose up to initialize the Airflow, PostgreSQL, and Worker containers. Ensure the .env file is configured with the correct AIRFLOW_UID to avoid permission issues.
+
+2. API Configuration: Verify that the OpenWeatherMap API Key is active and correctly placed in the api_client.py or set as an Airflow Variable.
+
+3. Workflow Execution:
+
+- Step 1: Trigger the fetcher DAG. This will extract real-time weather data for 5 major cities in Costa Rica and populate the Bronze layer.
+
+- Step 2: Trigger the transformer DAG. This will execute the cleaning, normalization, and aggregation logic for the Silver and Gold layers.
+
+4. Data Verification:
+
+- The final analytical results can be queried directly in the database:
+
+- SELECT * FROM weather_gold ORDER BY avg_temp_celsius DESC;
+
+- You can audit the data quality by checking the sample_size column in the Gold layer, which shows the number of successful observations captured per day.
 
 ---
 
-Thank you for taking the time to complete this exercise.
-We look forward to discussing your approach and design decisions.
