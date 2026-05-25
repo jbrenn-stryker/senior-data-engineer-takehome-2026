@@ -201,7 +201,8 @@ Use the sections below to document your work.
 Approximate total time spent on the exercise.
 Include any learning or research time if applicable.
 
----
+--- Approx 3 hours
+I spent most of the time setting up all the enviroment, learning about the OpenWeatherMap API, doing tests on the Dags, and also validating the workflow between airflow and postgre.
 
 ### Assumptions
 
@@ -209,11 +210,34 @@ List any assumptions you made and how they influenced your design choices.
 
 ---
 
+API Calls are availables and returns the expected fields
+Polling the API every 5min was enough for the exercise.
+I only use one city for the exercise I consider that was enough to demostrate the data ingestion and trasformations.
+I use postgre for both raw and trasformed datasets without introducing complexity
+The historical weather observations are retained for future analysis
+
 ### Tradeoffs & Design Decisions
 
 Describe key decisions you made and alternatives you considered.
 
 ---
+I decided to keep the solution simple and focus on creating efficient and clear separation betweeen ingestion and transformation.
+Basically the pipeline follow the next flow: OpenWeatherMap API -> raw_current_weather -> current_weather
+
+The raw table stores the data from the API, with the full JSON result. Doing this makes it simple to toubleshoot any possible issues and also handle future schema changes.
+The current table was created with the porpuse of analytics and reporting, this table contains a clearer version of the data also a clearer structure and attributes such as temperature.
+
+I consider that separating the data makes the pipeline easier to mantain and more flexible.
+
+For purposes of this exercise I chose simple implementation and readability and easy to understand.
+
+In a production enviroment I would implement:
+Unique business keys
+More logic
+Incremental processing
+More documentation
+
+
 
 ### Next Steps / Improvements
 
@@ -227,6 +251,35 @@ Examples:
 - Performance optimizations
 
 ---
+If I had additional time, I'll probably focus on the following items.
+
+I consider that is always imporatnt to implement incremental procesing, for example instad of processing all the available data only process the data that is recently ingested. I also consider that having unique keys and more logic to prevent workig with duplicates, when I work with data I like to do validation and quality checks to verify fields, data completeness, and also consistency before loading the data, also is really important to do more tests for the ingestion logic, and data transformation and integration, monitoring and create alerts one the most important thins when working with data implementing that would let you know if something fails and the pipeline health, also creating an efficient workflow to handle changes easily.
+
+
+The goal of this implementation was to buil a simple but maintainable pipeline to demonstrate the core concepts of data engineer (data ingestion, transformation, orchestation, and analytical modeling)
+
+### Some Queries Used
+
+Average temperature
+SELECT
+    city_name,
+    AVG(temperature) AS avg_temperature
+FROM current_weather
+GROUP BY city_name;
+
+Temperature Distribution:
+SELECT
+    temperature_bucket,
+    COUNT(*) AS observations
+FROM current_weather
+GROUP BY temperature_bucket;
+
+Daily Temperature:
+SELECT
+    DATE(observation_ts) AS observation_date,
+    AVG(temperature) AS avg_temperature
+FROM current_weather
+GROUP BY DATE(observation_ts);
 
 ### Instructions to the Evaluator
 
